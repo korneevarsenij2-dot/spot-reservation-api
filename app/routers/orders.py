@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 
+from app.core.logger import logger
 from app.services.tasks import send_order_confirmation_email
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
@@ -57,11 +58,13 @@ async def create_order(
             product = product_result.scalar_one_or_none()
 
             if product is None:
+                logger.warning(f"Товар не найден: {cart_item.product_id}")
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
                                     detail="товар не найден"
                 )
 
             if product.stock < cart_item.quantity:
+                logger.warning(f"Недостаточно товара {product.name}: запрошено {cart_item.quantity}, доступно {product.stock}")
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, 
                                     detail=(f"Недостаточно товара {product.name}"
                                             f"Осталось {product.stock}"
@@ -101,7 +104,7 @@ async def create_order(
                 email=current_user.email,
                 order_id=created_order.id
             )
-
+            logger.info(f"Заказ создан: {created_order.id} для юзера {current_user.id}")
             return created_order
     except HTTPException:
         await db.rollback()
@@ -156,7 +159,7 @@ async def get_order_by_id(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail="Заказ не найден",
         )
-    
+    logger.info(f"Получение информации о заказе: {order_id}")
     return order
 
 

@@ -3,6 +3,7 @@ from sqlalchemy import select
 from fastapi import APIRouter,  Depends, status, Query, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.logger import logger
 from app.core.database import get_db
 from app.models import Product, User
 from app.schemas import ProductCreate, ProductResponse, ProductUpdate
@@ -21,7 +22,7 @@ async def create_product(
     current_admin: User = Depends(get_current_admin)
 ):
     product = Product(**product_data.model_dump())
-    
+    logger.info(f"Создание нового продукта: {product.name}")
     db.add(product)
     await db.commit()
     await db.refresh(product)
@@ -114,7 +115,7 @@ async def update_product(
 
     await db.commit()
     await db.refresh(product)
-
+    logger.info(f"Продукт обновлен: {product.name} (ID: {product.id})")
     return product
 
 
@@ -137,5 +138,6 @@ async def delete_product(
 
     await db.delete(product)
     await db.commit()
-    return None
+    logger.info(f"Продукт удален: {product.name} (ID: {product.id})")
+    
 
