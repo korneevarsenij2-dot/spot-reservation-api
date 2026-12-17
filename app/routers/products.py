@@ -8,6 +8,7 @@ from app.core.database import get_db
 from app.models import Product, User
 from app.schemas import ProductCreate, ProductResponse, ProductUpdate
 from app.core.dependencies import get_current_admin
+from app.services import product_service
 
 router = APIRouter(prefix="/products", tags=["Products"])
 
@@ -21,11 +22,7 @@ async def create_product(
     db: AsyncSession = Depends(get_db),
     current_admin: User = Depends(get_current_admin)
 ):
-    product = Product(**product_data.model_dump())
-    logger.info(f"Создание нового продукта: {product.name}")
-    db.add(product)
-    await db.commit()
-    await db.refresh(product)
+    product = await product_service.create_product(db, product_data)
     return product
 
 @router.get(
@@ -38,8 +35,6 @@ async def get_products(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: AsyncSession = Depends(get_db),
-
- 
 ):
     query = select(Product)
 
@@ -89,34 +84,8 @@ async def update_product(
     db: AsyncSession = Depends(get_db),
     current_admin: User = Depends(get_current_admin),
 ):
-    product = await db.get(Product, product_id)
-
-    if product is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="продукт не найден",
-        )
-    changes = product_data.model_dump(exclude_unset=True)
-
-    if not changes:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="укажите хотя бы одно поле для изменений",
-        )
-
-    if any(value is None for value in changes.values()):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="поля товара не могут быть null",
-        )
-
-    for field, value in changes.items():
-        setattr(product, field, value)
-
-    await db.commit()
-    await db.refresh(product)
-    logger.info(f"Продукт обновлен: {product.name} (ID: {product.id})")
-    return product
+   product = await product_service.update_product(db, product_id, product_data)
+   return product
 
 
 @router.delete(
@@ -128,16 +97,7 @@ async def delete_product(
     db: AsyncSession = Depends(get_db),
     current_admin: User = Depends(get_current_admin),
 ) -> None:
-    product = await db.get(Product, product_id)
-
-    if product is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="товар не найден",
-        )
-
-    await db.delete(product)
-    await db.commit()
-    logger.info(f"Продукт удален: {product.name} (ID: {product.id})")
+    await product_service.delete_product(db, product_id)
+    return None
     
 
