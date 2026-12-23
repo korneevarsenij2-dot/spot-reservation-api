@@ -1,8 +1,8 @@
-Spot Reservation API
+# Spot Reservation API
 
 Асинхронный REST API для системы бронирования мест на базе FastAPI.
 
-🛠 Стек технологий
+ ##  Стек технологий
 
 Язык: Python 3.11
 
@@ -22,7 +22,7 @@ Spot Reservation API
 
 CI/CD: GitHub Actions
 
-⚡ Ключевые архитектурные решения
+## Ключевые архитектурные решения
 
 Пессимистическая блокировка (with_for_update): защита от состояния гонки и двойного бронирования одного места при одновременных запросах.
 
@@ -48,7 +48,7 @@ app/
 tests/             # Pytest автотесты
 alembic/           # Миграции БД
  
-🚀 Запуск локально
+## Запуск локально
 1. Клонируйте репозиторий:‌
 git clone https://github.com/korneevarsenij2-dot/spot-reservation-api.git
 cd spot-reservation-api
@@ -76,12 +76,12 @@ uvicorn app.main:app --reload
  
 API будет доступно по адресу: http://127.0.0.1:8000/docs
  
-🧪 Запуск тестов
+## Запуск тестов
 python -m pytest -v
  
 Для тестов используется изолированная SQLite-база в оперативной памяти, чтобы не затрагивать реальную БД.
  
-🔄 CI/CD
+## CI/CD
  
 При каждом push в ветку main автоматически запускаются тесты через GitHub Actions. Результат можно увидеть во вкладке Actions. 
  
