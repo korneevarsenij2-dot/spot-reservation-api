@@ -3,6 +3,8 @@ from sqlalchemy import select
 from fastapi import APIRouter,  Depends, status, Query, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.redis import redis_client
+import json
 from app.core.logger import logger
 from app.core.database import get_db
 from app.models import Product, User
@@ -36,6 +38,12 @@ async def get_products(
     offset: int = Query(default=0, ge=0),
     db: AsyncSession = Depends(get_db),
 ):
+    cache_key = f"products:{min_price}:{max_price}:{limit}:{offset}"
+
+    cached = await redis_client.get(cache_key)
+    if cached:
+        return json.loads(cached)
+
     query = select(Product)
 
     if min_price is not None:
@@ -52,7 +60,12 @@ async def get_products(
     )
 
     result = await db.execute(query)
-    return result.scalars().all()
+    products = result.scalars().all()
+
+    # Cache the result
+    await redis_client.set(cache_key, json.dumps([product.dict() for product in products]), ex=60)
+
+    return products
 
 
 @router.get(
