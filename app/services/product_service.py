@@ -1,9 +1,18 @@
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-
+from app.core.redis import redis_client
 from app.core.logger import logger
 from app.models import Product
+
+
+async def _invalidate_product_cache() -> None:
+    try:
+     keys = await redis_client.keys("products:*")
+     if keys:
+        await redis_client.delete(*keys)
+    except Exception:
+        pass
 
 
 
@@ -16,6 +25,9 @@ async def create_product(
     db.add(product)
     await db.commit()
     await db.refresh(product)
+
+    await _invalidate_product_cache()
+    
     logger.info(f"Создание нового продукта: {product.name}")
     return product
 

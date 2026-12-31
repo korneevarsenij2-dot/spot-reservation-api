@@ -39,10 +39,12 @@ async def get_products(
     db: AsyncSession = Depends(get_db),
 ):
     cache_key = f"products:{min_price}:{max_price}:{limit}:{offset}"
-
-    cached = await redis_client.get(cache_key)
-    if cached:
+    try:
+     cached = await redis_client.get(cache_key)
+     if cached:
         return json.loads(cached)
+    except Exception:
+     pass
 
     query = select(Product)
 
